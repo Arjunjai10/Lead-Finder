@@ -1,0 +1,217 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String     @id @default(uuid())
+  name         String
+  email        String     @unique
+  role         Role       @default(SALES)
+  passwordHash String
+  status       UserStatus @default(ACTIVE)
+  activities   Activity[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+enum Role {
+  ADMIN
+  SALES
+  DEVELOPER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Business {
+  id              String             @id @default(uuid())
+  name            String
+  category        String
+  city            String
+  area            String
+  phone           String?
+  email           String?
+  website         String?
+  listingUrl      String?
+  status          LeadStatus         @default(NEW)
+  analysis        BusinessAnalysis?
+  score           LeadScore?
+  demos           Demo[]
+  outreaches      Outreach[]
+  followUps       FollowUp[]
+  client          Client?
+  activities      Activity[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+}
+
+enum LeadStatus {
+  NEW
+  QUALIFIED
+  DEMO_READY
+  CONTACTED
+  FOLLOW_UP
+  INTERESTED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+  DO_NOT_CONTACT
+}
+
+model BusinessAnalysis {
+  id            String         @id @default(uuid())
+  businessId    String         @unique
+  business      Business       @relation(fields: [businessId], references: [id])
+  websiteStatus WebsiteStatus
+  quality       WebsiteQuality
+  findings      Json?
+  analyzedAt    DateTime       @default(now())
+  analystId     String?
+}
+
+enum WebsiteStatus {
+  NONE
+  GOOD
+  AVERAGE
+  POOR
+  UNKNOWN
+}
+
+enum WebsiteQuality {
+  GOOD
+  AVERAGE
+  POOR
+  NONE
+}
+
+model LeadScore {
+  id         String   @id @default(uuid())
+  businessId String   @unique
+  business   Business @relation(fields: [businessId], references: [id])
+  score      Int
+  factors    Json?
+  version    String
+  overridden Boolean  @default(false)
+  reason     String?
+  updatedAt  DateTime @updatedAt
+}
+
+model Demo {
+  id         String     @id @default(uuid())
+  businessId String
+  business   Business   @relation(fields: [businessId], references: [id])
+  templateId String
+  template   Template   @relation(fields: [templateId], references: [id])
+  data       Json?
+  previewUrl String?
+  version    String
+  status     DemoStatus @default(DRAFT)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+enum DemoStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Outreach {
+  id         String         @id @default(uuid())
+  businessId String
+  business   Business       @relation(fields: [businessId], references: [id])
+  channel    String         // WhatsApp, Email, Phone, etc.
+  type       String         // Initial, Follow-up
+  date       DateTime       @default(now())
+  result     OutreachResult
+  notes      String?
+}
+
+enum OutreachResult {
+  NO_RESPONSE
+  INTERESTED
+  NOT_INTERESTED
+}
+
+model FollowUp {
+  id         String         @id @default(uuid())
+  businessId String
+  business   Business       @relation(fields: [businessId], references: [id])
+  dueAt      DateTime
+  status     FollowUpStatus @default(PENDING)
+  notes      String?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+}
+
+enum FollowUpStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model Client {
+  id         String   @id @default(uuid())
+  businessId String   @unique
+  business   Business @relation(fields: [businessId], references: [id])
+  contact    String?
+  package    String?
+  value      Float?
+  status     String
+  projects   Project[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Project {
+  id            String   @id @default(uuid())
+  clientId      String
+  client        Client   @relation(fields: [clientId], references: [id])
+  scope         String?
+  status        String
+  startDate     DateTime?
+  dueDate       DateTime?
+  deploymentUrl String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Activity {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id])
+  action     String
+  timestamp  DateTime @default(now())
+  metadata   Json?
+}
+
+model Template {
+  id            String   @id @default(uuid())
+  name          String
+  category      String
+  version       String
+  configuration Json?
+  demos         Demo[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
